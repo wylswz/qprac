@@ -12,16 +12,20 @@ module ex04_mutex {
 
   var state: Proc -> ProcState
   var lockHolder: str // "" 表示空闲
+  var waitQueue: List[Proc]
 
   action init = all {
     state' = PROCS.mapBy(_ => Idle),
     lockHolder' = "",
+    waitQueue' = List(),
   }
 
   action requestLock(p: Proc): bool = all {
     state.get(p) == Idle,
     state' = state.set(p, Waiting),
     lockHolder' = lockHolder,
+    // TODO [挑战 4.3] 将 p 追加到 waitQueue 队尾：waitQueue.append(p)
+    waitQueue' = waitQueue,
   }
 
   // ==================== 基础题 ====================
@@ -31,8 +35,10 @@ module ex04_mutex {
   action enterCS(p: Proc): bool = all {
     state.get(p) == Waiting,
     // lockHolder == "",
+    // TODO [挑战 4.3] 要求 p 处于 waitQueue 队首，进入后移除队首 (waitQueue.tail())
     state' = state.set(p, Critical),
     lockHolder' = p,
+    waitQueue' = waitQueue,
   }
 
   action exitCS(p: Proc): bool = all {
@@ -40,6 +46,7 @@ module ex04_mutex {
     lockHolder == p,
     state' = state.set(p, Idle),
     lockHolder' = "",
+    waitQueue' = waitQueue,
   }
 
   action step = {
@@ -60,7 +67,7 @@ module ex04_mutex {
   // TODO [基础 4.2] 编写更强的锁一致性不变量 `lockConsistency`：
   // 如果 lockHolder != ""，则 lockHolder 必须处于 Critical 状态，且所有其他进程都不在 Critical
   val lockConsistency: bool = {
-    true
+    false
   }
 
   // Witness（反向不变量）：验证至少有一个进程能进入 Critical
@@ -68,7 +75,7 @@ module ex04_mutex {
     not(PROCS.exists(p => state.get(p) == Critical))
   }
 
-  run mutexTraceTest = {
+  run basicMutexTraceTest = {
     init
       .then(requestLock("p1"))
       .then(enterCS("p1"))
@@ -79,9 +86,13 @@ module ex04_mutex {
       .expect(state.get("p2") == Critical and mutualExclusion)
   }
 
-  // ==================== 挑战题 ====================
-  // TODO [挑战 4.3] 新增一个 `var waitQueue: List[Proc]`（FIFO 等待队列）：
-  // 1. requestLock 时将 p 加入队尾；
-  // 2. enterCS 时要求 p 必须是队首（waitQueue.head() == p），进入后出队；
-  // 3. 编写 `run fifoOrderTest` 验证先申请的进程一定先进入临界区（解决饥饿/公平性问题）。
+  // [挑战题测试] 使用 `make week04-challenge` 运行，验证 FIFO 队列顺序与 lockConsistency
+  run challengeFifoOrderTest = {
+    init
+      .then(requestLock("p1"))
+      .then(requestLock("p2"))
+      .expect(waitQueue == List("p1", "p2"))
+      .then(enterCS("p1"))
+      .expect(state.get("p1") == Critical and waitQueue == List("p2") and lockConsistency)
+  }
 }

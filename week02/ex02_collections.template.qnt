@@ -52,7 +52,7 @@ module ex02_collections {
 
   // ==================== 测试用例 ====================
 
-  run collectionOpsTest = {
+  run basicCollectionOpsTest = {
     val nodes = Set("n1", "n2", "n3")
     val msgs1 = Set(Prepare("coord"), VoteYes("n1"), VoteYes("n2"), VoteYes("n3"))
     val msgs2 = Set(VoteYes("n1"), VoteNo("n2"))
@@ -68,13 +68,13 @@ module ex02_collections {
     }
   }
 
-  // [挑战题测试] 完成挑战 2.5、2.6 后取消注释并运行 `make week02`
-  // run challengeByzantineTest = {
-  //   val msgs = Set(VoteYes("n1"), VoteNo("n1"), VoteYes("n2"), VoteNo("n3"))
-  //   val scores = Map("n1" -> 100, "n2" -> 40, "n3" -> 20)
-  //   all {
-  //     assert(equivocatingVoters(msgs) == Set("n1")),
-  //     assert(honestYesWeight(msgs, scores) == 40),
-  //   }
-  // }
+  // [挑战题测试] 使用 `make week02-challenge` 运行
+  run challengeByzantineTest = {
+    val msgs = Set(VoteYes("n1"), VoteNo("n1"), VoteYes("n2"), VoteNo("n3"))
+    val scores = Map("n1" -> 100, "n2" -> 40, "n3" -> 20)
+    all {
+      assert(equivocatingVoters(msgs) == Set("n1")),
+      assert(honestYesWeight(msgs, scores) == 40),
+    }
+  }
 }

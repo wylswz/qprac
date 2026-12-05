@@ -74,23 +74,23 @@ module ex01_basics {
     }
   }
 
-  run immutableVoteTest = {
+  run basicImmutableVoteTest = {
     val p0 = mkParticipant("n2")
     val p1 = castVote(p0, Yes)
     val p2 = castVote(p1, No)
     assert(p2.vote == Yes)
   }
 
-  // [挑战题测试] 完成挑战 1.5、1.6 后取消注释并运行 `make week01`
-  // run challengeTest = {
-  //   val p0 = incrementRetry(incrementRetry(mkParticipant("n3")))
-  //   val blocked = castVoteWithLimit(p0, Yes, 1)
-  //   val allowed = castVoteWithLimit(p0, Yes, 2)
-  //   val merged = mergeParticipant(p0, allowed)
-  //   all {
-  //     assert(blocked.vote == Pending),
-  //     assert(allowed.vote == Yes),
-  //     assert(merged.vote == Yes and merged.retries == 2),
-  //   }
-  // }
+  // [挑战题测试] 使用 `make week01-challenge` 运行
+  run challengeTest = {
+    val p0 = incrementRetry(incrementRetry(mkParticipant("n3")))
+    val blocked = castVoteWithLimit(p0, Yes, 1)
+    val allowed = castVoteWithLimit(p0, Yes, 2)
+    val merged = mergeParticipant(p0, allowed)
+    all {
+      assert(blocked.vote == Pending),
+      assert(allowed.vote == Yes),
+      assert(merged.vote == Yes and merged.retries == 2),
+    }
+  }
 }

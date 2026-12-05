@@ -132,10 +132,16 @@ module two_phase_commit_full {
   }
 
   // ==================== 挑战题 ====================
-  // TODO [挑战 9.4] 编写并验证 `validity`（合法性）不变量：
-  // 如果存在任意节点处于 Committed，则所有 PARTICIPANTS 必然都曾投过 VoteYes（即没有节点处于 Aborted，且不存在 VoteNo 消息）。
-  val validity: bool = true
+  // TODO [挑战 9.4] 实现 `validity`（合法性）不变量：
+  // 如果存在任意节点处于 Committed，则所有 PARTICIPANTS 都不能处于 Aborted，且全局不存在 VoteNo 消息。
+  val validity: bool = false
 
-  // TODO [挑战 9.5] 尝试使用 `quint verify --main=two_phase_commit_full --invariant=consistency week09/two_phase_commit_full.qnt`
-  // 对有界步数内的所有可能交错执行进行符号模型检测（如已安装 Java/Apalache）。
+  // [挑战题测试] 使用 `make week09-challenge` 运行
+  run challengeAbortPathTest = {
+    init
+      .then(step) // coord -> Prepare
+      .then(step) // p1 -> VoteYes or VoteNo
+      .then(step) // p2 -> VoteYes or VoteNo
+      .expect(consistency and validity)
+  }
 }

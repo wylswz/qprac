@@ -149,7 +149,7 @@ module two_phase_commit_ext {
     )
   }
 
-  run auditLogNonEmptyTest = {
+  run basicAuditLogNonEmptyTest = {
     init
       .then(step)
       .then(step)
@@ -160,8 +160,27 @@ module two_phase_commit_ext {
   }
 
   // ==================== 挑战题 ====================
-  // TODO [挑战 10.3] 网络丢包模拟：
-  // 在 step 中增加一个分支 `dropMessage`，允许非确定性地从某个节点的收件箱中丢弃一条消息；
-  // 验证 `logConsistency`（Safety）在任意丢包下依然成立。
-  // TODO [挑战 10.4] 将 PARTICIPANTS 扩展为 4 个节点，对比 `quint run` 的采样速率变化。
+  // TODO [挑战 10.3] 实现 `hasDecisionFor(node, ph)` 纯函数，检查日志 decisions 中是否包含 (node, ph)
+  pure def hasDecisionFor(decisions: List[(Node, Phase)], node: Node, ph: Phase): bool = {
+    false
+  }
+
+  // [挑战题测试] 使用 `make week10-challenge` 运行，验证所有 3 个 Participant 最终都记录了 Committed 审计日志
+  run challengeAllCommittedAuditTest = {
+    init
+      .then(step) // coord -> Prepare
+      .then(step) // p1 -> VoteYes
+      .then(step) // p2 -> VoteYes
+      .then(step) // p3 -> VoteYes
+      .then(step) // coord -> Commit
+      .then(step) // p1 -> Committed
+      .then(step) // p2 -> Committed
+      .then(step) // p3 -> Committed
+      .expect(all {
+        logConsistency,
+        logMatchesLocalState,
+        hasDecisionFor(s.extensions.decisions, COORDINATOR, Committed),
+        PARTICIPANTS.forall(p => hasDecisionFor(s.extensions.decisions, p, Committed)),
+      })
+  }
 }

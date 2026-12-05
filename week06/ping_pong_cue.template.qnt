@@ -17,6 +17,8 @@ module ping_pong_cue {
   type StateFields = {
     role: Role,
     count: int,
+    // TODO [挑战 6.4] 在 onPing / onPong 中记录最近一次交互的对端节点 ID（初始为 ""）
+    lastPartner: str,
   }
 
   type CustomEffects = ()
@@ -75,6 +77,7 @@ module ping_pong_cue {
       process_id: n,
       role: if (n == "alice") Initiator else Responder,
       count: 0,
+      lastPartner: "",
     }
   }
 
@@ -92,7 +95,7 @@ module ping_pong_cue {
   // 安全不变量：任何节点 count 不超过 3
   val maxCountInvariant: bool = NODES.forall(n => s.system.get(n).count <= 3)
 
-  run twoRoundsTest = {
+  run basicTwoRoundsTest = {
     init
       .then(step)
       .expect(s.system.get("bob").count == 1 and s.messages.get("alice").contains(Pong("bob")))
@@ -101,8 +104,16 @@ module ping_pong_cue {
   }
 
   // ==================== 挑战题 ====================
-  // TODO [挑战 6.4] 在 StateFields 中增加 `lastPartner: str`（记录最近一次交互的对端节点），
-  // 并在 onPing / onPong 中更新它；
-  // 编写不变量 `countDiffBounded`：任意时刻 Initiator 与 Responder 的 count 差值绝对值 <= 1。
-  val countDiffBounded: bool = true
+  // TODO [挑战 6.4] 实现 countDiffBounded（Initiator 与 Responder 的 count 差值绝对值 <= 1）
+  // 并在 onPing / onPong 中更新 lastPartner
+  val countDiffBounded: bool = false
+
+  // [挑战题测试] 使用 `make week06-challenge` 运行
+  run challengePartnerTest = {
+    init
+      .then(step)
+      .expect(s.system.get("bob").lastPartner == "alice" and countDiffBounded)
+      .then(step)
+      .expect(s.system.get("alice").lastPartner == "bob" and countDiffBounded)
+  }
 }

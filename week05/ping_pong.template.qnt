@@ -59,7 +59,7 @@ module ping_pong {
 
   val s = choreo::s
 
-  run initCheckTest = {
+  run basicInitCheckTest = {
     init.expect(all {
       s.system.get("alice").role == Initiator,
       s.system.get("bob").role == Responder,
@@ -69,7 +69,21 @@ module ping_pong {
   }
 
   // ==================== 挑战题 ====================
-  // TODO [挑战 5.4] 将 NODES 扩展为 3 个节点（例如增加 "charlie" 作为另一个 Responder），
-  // 并在 init 中让 "alice" 同时向所有 Responder 发送初始 Ping("alice")；
-  // 编写 `run multiResponderInitTest` 验证每个 Responder 收件箱都有 Ping("alice")。
+
+  // TODO [挑战 5.4] 实现 buildInitialMessages(sender, responders)：
+  // 为 allNodes 中的每个节点生成初始收件箱：responders 中的节点收到 Set(Ping(sender))，其余为空 Set()
+  pure def buildInitialMessages(allNodes: Set[Node], sender: Node, responders: Set[Node]): Node -> Set[Message] = {
+    allNodes.mapBy(_ => Set())
+  }
+
+  // [挑战题测试] 使用 `make week05-challenge` 运行
+  run challengeMultiInitTest = {
+    val allNodes = Set("alice", "bob", "charlie")
+    val msgs = buildInitialMessages(allNodes, "alice", Set("bob", "charlie"))
+    all {
+      assert(msgs.get("alice") == Set()),
+      assert(msgs.get("bob") == Set(Ping("alice"))),
+      assert(msgs.get("charlie") == Set(Ping("alice"))),
+    }
+  }
 }

@@ -83,7 +83,7 @@ module two_phase_commit {
 
   val s = choreo::s
 
-  run happyPathTest = {
+  run basicHappyPathTest = {
     init
       .then(step) // coord -> Prepare
       .then(step) // p1 -> VoteYes
@@ -95,8 +95,17 @@ module two_phase_commit {
   }
 
   // ==================== 挑战题 ====================
-  // TODO [挑战 8.4] 编写反向不变量 `notAllCommittedWitness`，并用 `quint run` 验证系统能到达全员 Committed；
-  // TODO [挑战 8.5] 编写不变量 `commitRequiresAllPreparedOrCommitted`：
+  // TODO [挑战 8.4] 编写不变量 `commitRequiresAllPreparedOrCommitted`：
   // 只要 Coordinator 处于 Committed，所有 Participant 都不可能还处于 Working 状态。
-  val commitRequiresAllPreparedOrCommitted: bool = true
+  val commitRequiresAllPreparedOrCommitted: bool = false
+
+  // [挑战题测试] 使用 `make week08-challenge` 运行
+  run challengeCommitGuardTest = {
+    init
+      .then(step)
+      .then(step)
+      .then(step)
+      .then(step)
+      .expect(s.system.get(COORDINATOR).phase == Committed and commitRequiresAllPreparedOrCommitted)
+  }
 }

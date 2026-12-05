@@ -79,26 +79,36 @@ module ping_pong_micro {
 
   // ==================== 基础题 ====================
 
-  // TODO [基础 7.1] 将下方 step 替换为使用 choreo::step_micro（参考 choreo.qnt 中的 step_micro 定义）
+  // TODO [基础 7.1] 实现 micro_listener，并在下方 step 中改用 choreo::micro_step(micro_listener, (c, _) => c)
+  pure def micro_listener(ctx: LocalContext, input: choreo::Input[Message, Event]): Set[Transition] = {
+    Set()
+  }
+
   action step = choreo::step(main_listener, (c, _) => c)
 
   val s = choreo::s
 
   // TODO [基础 7.2] 将 notBothReached3 改为真正的 Witness：
-  // 断言“并非所有节点都达到了 count == 3”，然后运行：
-  //   quint run --backend=typescript --main=ping_pong_micro --invariant=notBothReached3 week07/ping_pong_micro.qnt
-  // 观察工具输出反例，证明系统确实能到达双方 count == 3 的终点。
+  // 断言“并非所有节点都达到了 count == 3”
   val notBothReached3: bool = true
 
-  // TODO [基础 7.3] 补全 reach3Test 的步骤（提示：需要连续执行 6 步），使其最终通过以下断言
-  run reach3Test = {
+  // TODO [基础 7.3] 补全 basicReach3Test 的步骤（提示：需要连续执行 6 步），使其最终通过以下断言
+  run basicReach3Test = {
     init
       .then(step)
       .expect(NODES.forall(n => s.system.get(n).count == 3))
   }
 
   // ==================== 挑战题 ====================
-  // TODO [挑战 7.4] 在 init 中同时放入 2 个并发消息（或引入第 3 个节点 "charlie"），
-  // 对比 `choreo::step` 与 `choreo::step_micro` 在 `--verbosity=3` 下单步 Trace 的粒度差异，
-  // 并验证在任意并发交错调度下，最终不会发生死锁（至少在达到 count == 3 前总有可启用转换）。
+  // TODO [挑战 7.4] 使用 choreo::micro_step 逐消息步进，验证从双消息初始状态出发，每步仅消费一条消息
+  action microStep = choreo::micro_step(micro_listener, (c, _) => c)
+
+  // [挑战题测试] 使用 `make week07-challenge` 运行
+  run challengeMicroStepTest = {
+    init
+      .then(microStep)
+      .expect(s.system.get("bob").count == 1 and s.system.get("alice").count == 0)
+      .then(microStep)
+      .expect(s.system.get("alice").count == 1)
+  }
 }

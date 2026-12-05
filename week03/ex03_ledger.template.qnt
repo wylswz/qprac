@@ -53,10 +53,33 @@ module ex03_ledger {
 
   // ==================== 挑战题 ====================
 
-  // TODO [挑战 3.3] 在下方编写一个不变量 `maxBalanceBounded`，断言任何账户余额不超过总供应量；
-  // 并尝试在 `step` 中加入一个带手续费销毁（burn 1 元）的转账动作 `transferWithFee`，
-  // 观察 `totalSupplyConserved` 如何失效，再改写为 `totalSupplyNonIncreasing`（总余额只减不增）。
+  // TODO [挑战 3.3] 实现 maxBalanceBounded：断言任何账户余额不超过总供应量
   val maxBalanceBounded: bool = {
-    true
+    false
+  }
+
+  // TODO [挑战 3.4] 实现 transferWithFee：转账时额外扣除 sender 1 元手续费并销毁（需余额 >= amount + 1）
+  action transferWithFee(sender: Account, receiver: Account, amount: int): bool = all {
+    sender != receiver,
+    amount > 0,
+    false, // TODO: 替换为余额检查与扣除 1 元手续费的 balances' 更新
+    balances' = balances,
+  }
+
+  // TODO [挑战 3.5] 实现 totalSupplyNonIncreasing：总余额 <= 初始总供应量
+  val totalSupplyNonIncreasing: bool = {
+    false
+  }
+
+  // [挑战题测试] 使用 `make week03-challenge` 运行
+  run challengeFeeTest = {
+    init
+      .then(transferWithFee("Alice", "Bob", 10))
+      .expect(all {
+        balances.get("Alice") == 89,
+        balances.get("Bob") == 110,
+        totalSupplyNonIncreasing,
+        maxBalanceBounded,
+      })
   }
 }
