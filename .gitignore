@@ -1,0 +1,6 @@
+# 忽略用户复制出来做练习的工作文件（只追踪 *.template.qnt 模板与文档）
+week*/*.qnt
+!week*/*.template.qnt
+
+# 忽略下载的 Choreo 依赖库
+week05/choreo_lib/
