@@ -1,8 +1,7 @@
 // Week 5: Choreo 环境抽象与 Ping-Pong 骨架 (60 分钟)
 //
 // 运行前确保已执行:
-//   make choreo-setup
-//   make start
+//   make choreo-setup && make start
 // 验证命令:
 //   make week05
 
@@ -32,7 +31,9 @@ module ping_pong {
 
   pure val NODES = Set("alice", "bob")
 
-  // TODO 练习 5.1：完善 initialize，使 "alice" 为 Initiator，"bob" 为 Responder，count 均为 0
+  // ==================== 基础题 ====================
+
+  // TODO [基础 5.1] 完善 initialize，使 "alice" 为 Initiator，"bob" 为 Responder，count 均为 0
   pure def initialize(n: Node): LocalState = {
     {
       process_id: n,
@@ -41,7 +42,7 @@ module ping_pong {
     }
   }
 
-  // TODO 练习 5.2：在 init 中让 "bob" 的初始收件箱里有一条来自 "alice" 的 Ping("alice")
+  // TODO [基础 5.2] 在 init 中让 "bob" 的初始收件箱里有一条来自 "alice" 的 Ping("alice")
   action init = choreo::init({
     system: NODES.mapBy(n => initialize(n)),
     messages: NODES.mapBy(_ => Set()),
@@ -49,16 +50,26 @@ module ping_pong {
     extensions: (),
   })
 
+  // TODO [基础 5.3] 编写一个辅助纯函数 `countPings(msgs)`，统计消息集合中 Ping 消息的数量
+  pure def countPings(msgs: Set[Message]): int = {
+    0
+  }
+
   action step = choreo::step(_ => Set(), (c, _) => c)
 
   val s = choreo::s
 
-  // 单元测试：完成 TODO 5.1 与 5.2 后才能通过
   run initCheckTest = {
     init.expect(all {
       s.system.get("alice").role == Initiator,
       s.system.get("bob").role == Responder,
       s.messages.get("bob").contains(Ping("alice")),
+      countPings(s.messages.get("bob")) == 1,
     })
   }
+
+  // ==================== 挑战题 ====================
+  // TODO [挑战 5.4] 将 NODES 扩展为 3 个节点（例如增加 "charlie" 作为另一个 Responder），
+  // 并在 init 中让 "alice" 同时向所有 Responder 发送初始 Ping("alice")；
+  // 编写 `run multiResponderInitTest` 验证每个 Responder 收件箱都有 Ping("alice")。
 }

@@ -22,7 +22,6 @@ module two_phase_commit_ext {
     sentPrepare: bool,
   }
 
-  // 自定义 Effect：记录节点做出的最终决策到全局 Extensions
   type CustomEffects =
     | RecordDecision((Node, Phase))
 
@@ -40,7 +39,9 @@ module two_phase_commit_ext {
   pure val PARTICIPANTS = Set("p1", "p2", "p3")
   pure val NODES = Set(COORDINATOR).union(PARTICIPANTS)
 
-  // TODO 练习 10.1：实现 apply_custom_effect，将 RecordDecision(pair) 追加到 ctx.extensions.decisions
+  // ==================== 基础题 ====================
+
+  // TODO [基础 10.1] 实现 apply_custom_effect，将 RecordDecision(pair) 追加到 ctx.extensions.decisions
   pure def apply_custom_effect(ctx: GlobalContext, effect: CustomEffects): GlobalContext =
     match effect {
       | RecordDecision(pair) => ctx // TODO: { ...ctx, extensions: { decisions: ctx.extensions.decisions.append(pair) } }
@@ -137,7 +138,10 @@ module two_phase_commit_ext {
 
   val s = choreo::s
 
-  // 审计不变量：全局决策日志非空且所有记录一致（完成 TODO 10.1 后可用于跟踪全局决策）
+  // TODO [基础 10.2] 完善 logMatchesLocalState：
+  // 验证日志 decisions 中记录的每条 (node, ph)，当前 s.system.get(node).phase 都等于 ph
+  val logMatchesLocalState: bool = true
+
   val logConsistency: bool = {
     val decs = s.extensions.decisions
     decs.indices().forall(i =>
@@ -145,7 +149,6 @@ module two_phase_commit_ext {
     )
   }
 
-  // 单元测试：完成 TODO 10.1 后，决策日志应记录决策事件
   run auditLogNonEmptyTest = {
     init
       .then(step)
@@ -153,6 +156,12 @@ module two_phase_commit_ext {
       .then(step)
       .then(step)
       .then(step)
-      .expect(s.extensions.decisions.length() >= 1 and logConsistency)
+      .expect(s.extensions.decisions.length() >= 1 and logConsistency and logMatchesLocalState)
   }
+
+  // ==================== 挑战题 ====================
+  // TODO [挑战 10.3] 网络丢包模拟：
+  // 在 step 中增加一个分支 `dropMessage`，允许非确定性地从某个节点的收件箱中丢弃一条消息；
+  // 验证 `logConsistency`（Safety）在任意丢包下依然成立。
+  // TODO [挑战 10.4] 将 PARTICIPANTS 扩展为 4 个节点，对比 `quint run` 的采样速率变化。
 }

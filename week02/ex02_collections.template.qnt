@@ -1,13 +1,7 @@
 // Week 2: 集合、映射与高阶算子 (60 分钟)
 //
-// 学习目标：
-// 1. 熟练使用 Set、Map、List
-// 2. 掌握量词 (forall, exists) 与高阶算子 (filter, map, fold)
-// 3. 学会表达分布式系统中的“消息池”和“多数派 (Quorum)”概念
-//
 // 运行命令：
-//   quint typecheck week02/ex02_collections.qnt
-//   quint test week02/ex02_collections.qnt
+//   make week02
 
 module ex02_collections {
   type NodeId = str
@@ -17,34 +11,46 @@ module ex02_collections {
     | VoteYes(NodeId)
     | VoteNo(NodeId)
 
-  // 判断两个集合是否存在交集（分布式共识中 Quorum 的核心性质）
   pure def quorumsIntersect(q1: Set[NodeId], q2: Set[NodeId]): bool = {
     q1.intersect(q2).size() > 0
   }
 
-  // TODO 练习 2.1：从消息集合中筛选出所有投了 Yes 的节点 ID
-  // 提示：使用 msgs.fold(Set(), (acc, m) => match m { | VoteYes(n) => ... | _ => acc })
+  // ==================== 基础题 ====================
+
+  // TODO [基础 2.1] 从消息集合中筛选出所有投了 Yes 的节点 ID
   pure def yesVoters(msgs: Set[Msg]): Set[NodeId] = {
     Set()
   }
 
-  // TODO 练习 2.2：判断是否所有节点都已经投了 Yes
-  // 提示：结合 yesVoters(msgs) 与 nodes.forall(...)
+  // TODO [基础 2.2] 判断是否所有节点都已经投了 Yes
   pure def allVotedYes(nodes: Set[NodeId], msgs: Set[Msg]): bool = {
     false
   }
 
-  // TODO 练习 2.3：判断是否存在至少一个节点投了 No
-  // 提示：使用 msgs.exists(m => match m { ... })
+  // TODO [基础 2.3] 判断是否存在至少一个节点投了 No
   pure def hasAnyNoVote(msgs: Set[Msg]): bool = {
     false
   }
 
-  // TODO 练习 2.4：统计 Map[NodeId, int] 中所有节点的总分
-  // 提示：使用 scores.keys().fold(0, (acc, k) => ...)
+  // TODO [基础 2.4] 统计 Map[NodeId, int] 中所有节点的总分
   pure def totalScore(scores: NodeId -> int): int = {
     0
   }
+
+  // ==================== 挑战题 ====================
+
+  // TODO [挑战 2.5] 找出“既投了 Yes 又投了 No”的拜占庭（双花/作恶）节点集合
+  pure def equivocatingVoters(msgs: Set[Msg]): Set[NodeId] = {
+    Set()
+  }
+
+  // TODO [挑战 2.6] 统计诚实节点（未作恶且投了 Yes）在 scores 中的总权重
+  // 提示：先排除 equivocatingVoters(msgs)，再对剩余 yesVoters 求 scores 之和
+  pure def honestYesWeight(msgs: Set[Msg], scores: NodeId -> int): int = {
+    0
+  }
+
+  // ==================== 测试用例 ====================
 
   run collectionOpsTest = {
     val nodes = Set("n1", "n2", "n3")
@@ -61,4 +67,14 @@ module ex02_collections {
       assert(totalScore(scores) == 60),
     }
   }
+
+  // [挑战题测试] 完成挑战 2.5、2.6 后取消注释并运行 `make week02`
+  // run challengeByzantineTest = {
+  //   val msgs = Set(VoteYes("n1"), VoteNo("n1"), VoteYes("n2"), VoteNo("n3"))
+  //   val scores = Map("n1" -> 100, "n2" -> 40, "n3" -> 20)
+  //   all {
+  //     assert(equivocatingVoters(msgs) == Set("n1")),
+  //     assert(honestYesWeight(msgs, scores) == 40),
+  //   }
+  // }
 }

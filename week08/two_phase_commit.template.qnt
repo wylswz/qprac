@@ -42,17 +42,19 @@ module two_phase_commit {
     } else Set()
   }
 
-  // TODO 练习 8.1: Participant 收到 Prepare 后转为 Prepared 并向 COORDINATOR 发送 VoteYes(self)
+  // ==================== 基础题 ====================
+
+  // TODO [基础 8.1] Participant 处于 Working 且收到 Prepare 时，转为 Prepared 并向 COORDINATOR 发送 VoteYes(self)
   pure def participantVoteYes(ctx: LocalContext): Set[Transition] = {
     Set()
   }
 
-  // TODO 练习 8.2: Coordinator 收齐所有 PARTICIPANTS 的 VoteYes 后转为 Committed 并向所有 Participant 发送 Commit
+  // TODO [基础 8.2] Coordinator 处于 Working 且收齐所有 PARTICIPANTS 的 VoteYes 时，转为 Committed 并向所有 Participant 发送 Commit
   pure def coordinatorCommit(ctx: LocalContext): Set[Transition] = {
     Set()
   }
 
-  // TODO 练习 8.3: Participant 处于 Prepared 且收到 Commit 后转为 Committed
+  // TODO [基础 8.3] Participant 处于 Prepared 且收到 Commit 时，转为 Committed
   pure def participantCommit(ctx: LocalContext): Set[Transition] = {
     Set()
   }
@@ -81,7 +83,6 @@ module two_phase_commit {
 
   val s = choreo::s
 
-  // 单元测试：完成 TODO 8.1~8.3 后，所有节点最终能进入 Committed
   run happyPathTest = {
     init
       .then(step) // coord -> Prepare
@@ -92,4 +93,10 @@ module two_phase_commit {
       .then(step) // p2 -> Committed
       .expect(NODES.forall(n => s.system.get(n).phase == Committed))
   }
+
+  // ==================== 挑战题 ====================
+  // TODO [挑战 8.4] 编写反向不变量 `notAllCommittedWitness`，并用 `quint run` 验证系统能到达全员 Committed；
+  // TODO [挑战 8.5] 编写不变量 `commitRequiresAllPreparedOrCommitted`：
+  // 只要 Coordinator 处于 Committed，所有 Participant 都不可能还处于 Working 状态。
+  val commitRequiresAllPreparedOrCommitted: bool = true
 }

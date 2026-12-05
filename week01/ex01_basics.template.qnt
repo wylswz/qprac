@@ -1,67 +1,76 @@
 // Week 1: 初识 Quint —— 类型、记录与纯函数 (60 分钟)
 //
-// 学习目标：
-// 1. 掌握 Quint 基本类型 (int, str, bool)、别名 (type) 与和类型 (Sum Types)
-// 2. 掌握 Record 类型与更新语法 ({ ...r, field: newVal })
-// 3. 编写 pure def 纯函数与 run 单元测试
-//
 // 运行命令：
-//   quint typecheck week01/ex01_basics.qnt
-//   quint test week01/ex01_basics.qnt
+//   make week01
 
 module ex01_basics {
-  // 1. 类型定义
   type NodeId = str
 
-  // 节点投票状态（Sum Type）
   type Vote =
     | Pending
     | Yes
     | No
 
-  // 节点记录（Record）
   type Participant = {
     id: NodeId,
     vote: Vote,
     retries: int,
   }
 
-  // 练习 1.1：创建一个初始 Participant（vote 为 Pending，retries 为 0）
   pure def mkParticipant(nodeId: NodeId): Participant = {
     { id: nodeId, vote: Pending, retries: 0 }
   }
 
-  // TODO 练习 1.2：实现 castVote
-  // 要求：仅当 p.vote == Pending 时将 vote 更新为 v；若已投过票则保持 p 不变
-  // 提示：使用 if (...) { ...p, vote: v } else p
+  // ==================== 基础题 ====================
+
+  // TODO [基础 1.1] 实现 castVote：
+  // 仅当 p.vote == Pending 时将 vote 更新为 v；若已投过票则保持 p 不变
   pure def castVote(p: Participant, v: Vote): Participant = {
-    if (p.vote == Pending) {
-      ...p, vote: v
-    } else p
+    p
   }
 
-  // TODO 练习 1.3：实现 incrementRetry，将 retries 加 1
+  // TODO [基础 1.2] 实现 incrementRetry：将 retries 加 1
   pure def incrementRetry(p: Participant): Participant = {
-    {
-      ...p, retries: p.retries + 1
-    }
+    p
   }
 
-  // TODO 练习 1.4：判断节点是否已经投票（即 vote != Pending）
+  // TODO [基础 1.3] 实现 hasVoted：判断节点是否已经投票（vote != Pending）
   pure def hasVoted(p: Participant): bool = {
-    p.vote != Pending
+    false
   }
 
-  // 单元测试（使用 `make week01` 运行，完成上面 TODO 后才能全部通过）
+  // TODO [基础 1.4] 实现 resetParticipant：将 vote 重置为 Pending，retries 重置为 0，保留 id
+  pure def resetParticipant(p: Participant): Participant = {
+    p
+  }
+
+  // ==================== 挑战题 ====================
+
+  // TODO [挑战 1.5] 实现 castVoteWithLimit(p, v, maxRetries)：
+  // 仅当 p.vote == Pending 且 p.retries <= maxRetries 时允许投票；否则保持 p 不变
+  pure def castVoteWithLimit(p: Participant, v: Vote, maxRetries: int): Participant = {
+    p
+  }
+
+  // TODO [挑战 1.6] 实现 mergeParticipant(a, b)：
+  // 假设 a 和 b 是同一节点在不同时刻的快照，返回投票已确定（非 Pending）优先、且 retries 取较大值的记录
+  pure def mergeParticipant(a: Participant, b: Participant): Participant = {
+    a
+  }
+
+  // ==================== 测试用例 ====================
+
   run basicParticipantTest = {
     val p0 = mkParticipant("n1")
     val p1 = castVote(p0, Yes)
     val p2 = incrementRetry(p1)
+    val p3 = resetParticipant(p2)
     all {
       assert(not(hasVoted(p0))),
       assert(hasVoted(p1)),
       assert(p2.retries == 1),
       assert(p2.vote == Yes),
+      assert(p3.vote == Pending and p3.retries == 0 and p3.id == "n1"),
     }
   }
 
@@ -71,4 +80,17 @@ module ex01_basics {
     val p2 = castVote(p1, No)
     assert(p2.vote == Yes)
   }
+
+  // [挑战题测试] 完成挑战 1.5、1.6 后取消注释并运行 `make week01`
+  // run challengeTest = {
+  //   val p0 = incrementRetry(incrementRetry(mkParticipant("n3")))
+  //   val blocked = castVoteWithLimit(p0, Yes, 1)
+  //   val allowed = castVoteWithLimit(p0, Yes, 2)
+  //   val merged = mergeParticipant(p0, allowed)
+  //   all {
+  //     assert(blocked.vote == Pending),
+  //     assert(allowed.vote == Yes),
+  //     assert(merged.vote == Yes and merged.retries == 2),
+  //   }
+  // }
 }

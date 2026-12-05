@@ -1,15 +1,8 @@
 // Week 4: 模型检测与调试工作流 (60 分钟)
 //
-// 学习目标：
-// 1. 理解随机模拟 (`quint run`) 与符号模型检测 (`quint verify`) 的区别
-// 2. 编写 Witness（可达性测试），确保协议不会“死锁在原地”
-// 3. 练习使用 `q::debug` 打印状态轨迹排查问题
-//
 // 运行命令：
-//   quint typecheck week04/ex04_mutex.qnt
-//   quint test week04/ex04_mutex.qnt
-//   quint run --main=ex04_mutex --invariant=mutualExclusion week04/ex04_mutex.qnt
-//   quint run --main=ex04_mutex --invariant=canEnterCSWitness week04/ex04_mutex.qnt
+//   make week04
+//   make week04-witness
 
 module ex04_mutex {
   type Proc = str
@@ -31,11 +24,13 @@ module ex04_mutex {
     lockHolder' = lockHolder,
   }
 
+  // ==================== 基础题 ====================
+
+  // TODO [基础 4.1] 下面缺少对“锁当前空闲”的检查！
+  // 先运行 `make week04` 观察 mutualExclusion 如何被攻破，然后补充 `lockHolder == ""`。
   action enterCS(p: Proc): bool = all {
     state.get(p) == Waiting,
-    // TODO 练习 4.1：下面缺少对“锁当前空闲”的检查！
-    // 先运行 `make week04` 观察 mutualExclusion 如何被攻破并输出反例，
-    // 然后补充锁空闲条件（lockHolder == ""）使不变量通过。
+    // lockHolder == "",
     state' = state.set(p, Critical),
     lockHolder' = p,
   }
@@ -62,12 +57,17 @@ module ex04_mutex {
     inCS.size() <= 1
   }
 
-  // Witness（反向不变量）：验证至少有一个进程能进入 Critical（若失败则说明确实能到达！）
+  // TODO [基础 4.2] 编写更强的锁一致性不变量 `lockConsistency`：
+  // 如果 lockHolder != ""，则 lockHolder 必须处于 Critical 状态，且所有其他进程都不在 Critical
+  val lockConsistency: bool = {
+    true
+  }
+
+  // Witness（反向不变量）：验证至少有一个进程能进入 Critical
   val canEnterCSWitness: bool = {
     not(PROCS.exists(p => state.get(p) == Critical))
   }
 
-  // 练习 4.1：使用 `run` 块编写确定性执行轨迹测试，验证 p1 -> enter -> exit -> p2 -> enter
   run mutexTraceTest = {
     init
       .then(requestLock("p1"))
@@ -78,4 +78,10 @@ module ex04_mutex {
       .then(enterCS("p2"))
       .expect(state.get("p2") == Critical and mutualExclusion)
   }
+
+  // ==================== 挑战题 ====================
+  // TODO [挑战 4.3] 新增一个 `var waitQueue: List[Proc]`（FIFO 等待队列）：
+  // 1. requestLock 时将 p 加入队尾；
+  // 2. enterCS 时要求 p 必须是队首（waitQueue.head() == p），进入后出队；
+  // 3. 编写 `run fifoOrderTest` 验证先申请的进程一定先进入临界区（解决饥饿/公平性问题）。
 }

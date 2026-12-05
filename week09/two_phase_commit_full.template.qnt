@@ -43,7 +43,6 @@ module two_phase_commit_full {
     } else Set()
   }
 
-  // Participant 收到 Prepare 时，可投 Yes 或 No
   pure def participantVote(ctx: LocalContext): Set[Transition] = {
     val self = ctx.state.process_id
     if (self.in(PARTICIPANTS) and ctx.state.phase == Working and ctx.messages.contains(Prepare)) {
@@ -60,8 +59,10 @@ module two_phase_commit_full {
     } else Set()
   }
 
-  // Bug 注入演示：这里故意只检查“至少一个 Participant 投了 Yes”就 Commit！
-  // TODO 练习 9.1：运行 `make week09` 观察 consistency 如何被攻破，然后将其修复为“所有 PARTICIPANTS 都投了 Yes”
+  // ==================== 基础题 ====================
+
+  // TODO [基础 9.1] Bug 注入演示：这里故意只检查“至少一个 Participant 投了 Yes”就 Commit！
+  // 先运行 `make week09` 观察 consistency 如何被攻破，然后将其修复为“所有 PARTICIPANTS 都投了 Yes”。
   pure def coordinatorCommit(ctx: LocalContext): Set[Transition] = {
     val yesVotes = ctx.messages.filterMap(m => match m { | VoteYes(p) => Some(p) | _ => None })
     if (ctx.state.process_id == COORDINATOR and ctx.state.phase == Working and yesVotes.size() >= 1) {
@@ -72,7 +73,7 @@ module two_phase_commit_full {
     } else Set()
   }
 
-  // Coordinator 收到任意 VoteNo 时决定 Abort
+  // TODO [基础 9.2] 完善 coordinatorAbort：不仅收到 VoteNo 可中止，也允许 Coordinator 在 Working 时超时自发中止
   pure def coordinatorAbort(ctx: LocalContext): Set[Transition] = {
     val hasNo = ctx.messages.exists(m => match m { | VoteNo(_) => true | _ => false })
     if (ctx.state.process_id == COORDINATOR and ctx.state.phase == Working and hasNo) {
@@ -83,6 +84,7 @@ module two_phase_commit_full {
     } else Set()
   }
 
+  // TODO [基础 9.3] 完善 participantDecide：当 Participant 处于 Working 时收到 Abort 也应转为 Aborted
   pure def participantDecide(ctx: LocalContext): Set[Transition] = {
     val self = ctx.state.process_id
     if (self.in(PARTICIPANTS) and ctx.state.phase == Prepared) {
@@ -128,4 +130,12 @@ module two_phase_commit_full {
       and NODES.exists(n2 => s.system.get(n2).phase == Aborted)
     )
   }
+
+  // ==================== 挑战题 ====================
+  // TODO [挑战 9.4] 编写并验证 `validity`（合法性）不变量：
+  // 如果存在任意节点处于 Committed，则所有 PARTICIPANTS 必然都曾投过 VoteYes（即没有节点处于 Aborted，且不存在 VoteNo 消息）。
+  val validity: bool = true
+
+  // TODO [挑战 9.5] 尝试使用 `quint verify --main=two_phase_commit_full --invariant=consistency week09/two_phase_commit_full.qnt`
+  // 对有界步数内的所有可能交错执行进行符号模型检测（如已安装 Java/Apalache）。
 }

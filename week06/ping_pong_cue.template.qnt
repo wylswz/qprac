@@ -29,7 +29,8 @@ module ping_pong_cue {
 
   pure val NODES = Set("alice", "bob")
 
-  // 1) 收到 Ping 时：Responder 回复 Pong 并递增 count
+  // ==================== 基础题 ====================
+
   pure def listenPing(ctx: LocalContext): Set[Node] = {
     if (ctx.state.role == Responder and ctx.state.count < 3) {
       ctx.messages.filterMap(m => match m {
@@ -41,19 +42,20 @@ module ping_pong_cue {
     }
   }
 
-  // TODO 练习 6.1：实现 onPing 动作，向 sender 发送 Pong(ctx.state.process_id) 并将 count + 1
+  // TODO [基础 6.1] 实现 onPing 动作：向 sender 发送 Pong(ctx.state.process_id) 并将 count + 1
   pure def onPing(ctx: LocalContext, sender: Node): Transition = {
     {
-      effects: Set(), // TODO: choreo::Send({ to: sender, message: Pong(ctx.state.process_id) })
-      post_state: ctx.state, // TODO: { ...ctx.state, count: ctx.state.count + 1 }
+      effects: Set(),
+      post_state: ctx.state,
     }
   }
 
-  // TODO 练习 6.2：实现 listenPong 与 onPong（Initiator 在 count < 3 时收到 Pong 后回复 Ping）
+  // TODO [基础 6.2] 实现 listenPong：Initiator 在 count < 3 时监听收到的 Pong(sender)
   pure def listenPong(ctx: LocalContext): Set[Node] = {
     Set()
   }
 
+  // TODO [基础 6.3] 实现 onPong：向 sender 发送 Ping(ctx.state.process_id) 并将 count + 1
   pure def onPong(ctx: LocalContext, sender: Node): Transition = {
     {
       effects: Set(),
@@ -90,7 +92,6 @@ module ping_pong_cue {
   // 安全不变量：任何节点 count 不超过 3
   val maxCountInvariant: bool = NODES.forall(n => s.system.get(n).count <= 3)
 
-  // 单元测试：完成 TODO 6.1 与 6.2 后才能通过
   run twoRoundsTest = {
     init
       .then(step)
@@ -98,4 +99,10 @@ module ping_pong_cue {
       .then(step)
       .expect(s.system.get("alice").count == 1 and s.messages.get("bob").contains(Ping("alice")))
   }
+
+  // ==================== 挑战题 ====================
+  // TODO [挑战 6.4] 在 StateFields 中增加 `lastPartner: str`（记录最近一次交互的对端节点），
+  // 并在 onPing / onPong 中更新它；
+  // 编写不变量 `countDiffBounded`：任意时刻 Initiator 与 Responder 的 count 差值绝对值 <= 1。
+  val countDiffBounded: bool = true
 }
